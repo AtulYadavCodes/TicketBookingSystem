@@ -58,6 +58,17 @@ it('books two tickets and decreases the event seats', async () => {
   expect(updatedEvent.seatsAvailable).toBe(event.seatsAvailable - 2);
 });
 
+it('returns 404 when booking a non-existent event', async () => {
+  const user = createUser('bookings.missing-event@example.com');
+
+  const response = await request(app)
+    .post('/api/events/999999/book')
+    .set('Authorization', `Bearer ${user.token}`)
+    .send({ tickets: 1 });
+
+  expect(response.status).toBe(404);
+});
+
 it('rejects booking more tickets than available without changing seats', async () => {
   const user = createUser('bookings.overbook@example.com');
   const event = createEvent({

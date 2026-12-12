@@ -21,6 +21,24 @@ describe('POST /api/auth/register', () => {
     });
     expect(response.body.data).not.toHaveProperty('password');
   });
+
+  it('rejects registering an email that already exists', async () => {
+    const user = {
+      name: 'Duplicate Email User',
+      email: 'duplicate.email@example.com',
+      password: 'secure-password',
+    };
+
+    const firstRegistration = await request(app)
+      .post('/api/auth/register')
+      .send(user);
+    const duplicateRegistration = await request(app)
+      .post('/api/auth/register')
+      .send(user);
+
+    expect(firstRegistration.status).toBe(201);
+    expect(duplicateRegistration.status).toBe(409);
+  });
 });
 
 describe('POST /api/auth/login', () => {
@@ -48,5 +66,27 @@ describe('POST /api/auth/login', () => {
     expect(response.body.data).toEqual(
       expect.objectContaining({ token: expect.any(String) }),
     );
+  });
+
+  it('rejects a login with the wrong password', async () => {
+    const user = {
+      name: 'Wrong Password User',
+      email: 'wrong.password@example.com',
+      password: 'correct-password',
+    };
+
+    const registration = await request(app)
+      .post('/api/auth/register')
+      .send(user);
+    expect(registration.status).toBe(201);
+
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({
+        email: user.email,
+        password: 'wrong-password',
+      });
+
+    expect(response.status).toBe(401);
   });
 });
