@@ -13,9 +13,17 @@ export const register = async (req, res) => {
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
-  const result = db
-    .prepare("INSERT INTO users (name, email, password) VALUES (?, ?, ?)")
-    .run(name, email, hashedPassword);
+  let result;
+  try {
+    result = db
+      .prepare("INSERT INTO users (name, email, password) VALUES (?, ?, ?)")
+      .run(name, email, hashedPassword);
+  } catch (error) {
+    if (error.code === "SQLITE_CONSTRAINT_UNIQUE") {
+      throw new ApiError(409, "Email already registered");
+    }
+    throw error;
+  }
   const user = db
     .prepare("SELECT id, name, email, role FROM users WHERE id = ?")
     .get(result.lastInsertRowid);
