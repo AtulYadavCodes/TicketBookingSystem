@@ -22,3 +22,31 @@ describe('POST /api/auth/register', () => {
     expect(response.body.data).not.toHaveProperty('password');
   });
 });
+
+describe('POST /api/auth/login', () => {
+  it('returns a JWT for valid credentials', async () => {
+    const credentials = {
+      name: 'Login Test User',
+      email: 'login.test@example.com',
+      password: 'secure-password',
+    };
+
+    const registration = await request(app)
+      .post('/api/auth/register')
+      .send(credentials);
+
+    expect(registration.status).toBe(201);
+
+    const response = await request(app)
+      .post('/api/auth/login')
+      .send({
+        email: credentials.email,
+        password: credentials.password,
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toEqual(
+      expect.objectContaining({ token: expect.any(String) }),
+    );
+  });
+});
