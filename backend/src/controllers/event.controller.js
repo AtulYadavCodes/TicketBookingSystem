@@ -11,6 +11,18 @@ const allowedCategories = new Set([
 
 const eventColumns =
   'id, code, name, venue, category, dateTime, ticketPrice, seatsAvailable';
+const updatableFields = [
+  'code',
+  'name',
+  'venue',
+  'category',
+  'dateTime',
+  'ticketPrice',
+  'seatsAvailable',
+];
+
+const getEventById = (id) =>
+  db.prepare(`SELECT ${eventColumns} FROM events WHERE id = ?`).get(id);
 
 export const createEvent = (req, res) => {
   const {
@@ -158,4 +170,116 @@ export const searchEvents = (req, res) => {
   res
     .status(200)
     .json(new ApiResponse(200, events, 'Events fetched successfully'));
+};
+
+export const updateEvent = (req, res) => {
+  const event = getEventById(req.params.id);
+  if (!event) {
+    throw new ApiError(404, 'Event not found');
+  }
+
+  const body = req.body ?? {};
+  const fields = updatableFields.filter((field) =>
+    Object.hasOwn(body, field),
+  );
+  if (fields.length === 0) {
+    throw new ApiError(400, 'No event fields provided');
+  }
+
+  const values = fields.map((field) => {
+    const value = body[field];
+
+    if (['code', 'name', 'venue', 'category', 'dateTime'].includes(field)) {
+      if (typeof value !== 'string' || value.trim() === '') {
+        throw new ApiError(400, `Invalid ${field}`);
+      }
+      if (field === 'category' && !allowedCategories.has(value)) {
+        throw new ApiError(400, 'Invalid event category');
+      }
+      if (
+        field === 'dateTime' &&
+        (!Number.isFinite(Date.parse(value)) || Date.parse(value) <= Date.now())
+      ) {
+        throw new ApiError(400, 'Event date must be in the future');
+      }
+      return field === 'code' || field === 'name' || field === 'venue'
+        ? value.trim()
+        : value;
+    }
+
+    if (
+      field === 'ticketPrice' &&
+      (!Number.isFinite(value) || value < 0)
+    ) {
+      throw new ApiError(400, 'Invalid ticketPrice');
+    }
+    if (field === 'seatsAvailable' && !Number.isInteger(value)) {
+      throw new ApiError(400, 'Invalid seatsAvailable');
+    }
+
+    return value;
+  });
+
+  try {
+    db.prepare(
+      `UPDATE events
+       SET ${fields.map((field) => `${field} = ?`).join(', ')}
+       WHERE id = ?`,
+    ).run(...values, req.params.id);
+  } catch (error) {
+    if (error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+      throw new ApiError(409, 'Event code already exists');
+    }
+    throw error;
+  }
+
+  res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        getEventById(req.params.id),
+        'Event updated successfully',
+      ),
+    );
+};
+
+export const deleteEvent = (req, res) => {
+  const event = getEventById(req.params.id);
+  if (!event) {
+    throw new ApiError(404, 'Event not found');
+  }
+
+  db.prepare('DELETE FROM events WHERE id = ?').run(req.params.id);
+
+  res
+    .status(200)
+    .json(new ApiResponse(200, event, 'Event deleted successfully'));
+};
+
+export const addEventSeats = (req, res) => {
+  const seats = req.body?.seats;
+  if (!Number.isInteger(seats) || seats <= 0) {
+    throw new ApiError(400, 'Seats must be a positive whole number');
+  }
+
+  const result = db
+    .prepare(
+      'UPDATE events SET seatsAvailable = seatsAvailable + ? WHERE id = ?',
+    )
+    .run(seats, req.params.id);
+
+  if (result.changes === 0) {
+    throw new ApiError(404, 'Event not found');
+  }
+
+  res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        getEventById(req.params.id),
+        'Event seats added successfully',
+      ),
+    );
 };
