@@ -9,6 +9,9 @@ const allowedCategories = new Set([
   'theatre',
 ]);
 
+const eventColumns =
+  'id, code, name, venue, category, dateTime, ticketPrice, seatsAvailable';
+
 export const createEvent = (req, res) => {
   const {
     code,
@@ -73,4 +76,86 @@ export const createEvent = (req, res) => {
   res
     .status(201)
     .json(new ApiResponse(201, event, 'Event created successfully'));
+};
+
+export const getEvents = (req, res) => {
+  const events = db
+    .prepare(
+      `SELECT ${eventColumns}
+       FROM events
+       WHERE julianday(dateTime) > julianday('now')
+       ORDER BY julianday(dateTime)`,
+    )
+    .all();
+
+  res
+    .status(200)
+    .json(new ApiResponse(200, events, 'Events fetched successfully'));
+};
+
+export const searchEvents = (req, res) => {
+  const filters = [];
+  const values = [];
+  const query = req.query;
+
+  for (const [parameter, column, partialMatch] of [
+    ['name', 'name', true],
+    ['venue', 'venue', true],
+    ['category', 'category', false],
+  ]) {
+    const value = query[parameter];
+    if (value !== undefined) {
+      if (typeof value !== 'string') {
+        throw new ApiError(400, `Invalid ${parameter} filter`);
+      }
+
+      filters.push(`${column} ${partialMatch ? 'LIKE' : '='} ?`);
+      values.push(partialMatch ? `%${value}%` : value);
+    }
+  }
+
+  for (const [parameter, operator] of [
+    ['dateFrom', '>='],
+    ['dateTo', '<='],
+  ]) {
+    const value = query[parameter];
+    if (value !== undefined) {
+      if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) {
+        throw new ApiError(400, `Invalid ${parameter} filter`);
+      }
+
+      filters.push(`date(dateTime) ${operator} date(?)`);
+      values.push(value);
+    }
+  }
+
+  for (const [parameter, operator] of [
+    ['minPrice', '>='],
+    ['maxPrice', '<='],
+  ]) {
+    const value = query[parameter];
+    if (value !== undefined) {
+      const price = Number(value);
+      if (typeof value !== 'string' || value.trim() === '' || !Number.isFinite(price)) {
+        throw new ApiError(400, `Invalid ${parameter} filter`);
+      }
+
+      filters.push(`ticketPrice ${operator} ?`);
+      values.push(price);
+    }
+  }
+
+  const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+  const events = db
+    .prepare(
+      `SELECT ${eventColumns}
+       FROM events
+       ${whereClause}
+       ORDER BY julianday(dateTime)`,
+    )
+    .all(...values);
+
+  res
+    .status(200)
+    .json(new ApiResponse(200, events, 'Events fetched successfully'));
 };
