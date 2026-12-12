@@ -1,1 +1,201 @@
-this will contain the projects working explanation and its system design information
+# Ticket Booking System
+
+A ticket-booking REST API for managing events, users, and bookings. This repository currently contains the backend; a React/Tailwind frontend is not included in the tracked project files.
+
+## Architecture
+
+The backend uses a small layered structure: Express routes map URLs to controller functions, middleware handles authentication and errors, and controllers perform validation and database operations.
+
+```mermaid
+flowchart LR
+    Client["React + Tailwind client<br/>(not included in this repository)"]
+    Routes["Express routes"]
+    Auth["verifyJWT / adminOnly"]
+    Controllers["Controllers"]
+    Errors["Error middleware"]
+    DB[("SQLite database")]
+
+    Client -->|"HTTP + JSON, Bearer JWT"| Routes
+    Routes --> Auth
+    Auth --> Controllers
+    Controllers --> DB
+    Routes -. "public routes skip auth" .-> Controllers
+    Controllers -->|"errors"| Errors
+    Errors -->|"JSON error response"| Client
+    Controllers -->|"JSON response"| Client
+```
+
+### Booking transaction
+
+Booking and cancellation each run their related database writes in a SQLite transaction. If an operation fails, the transaction rolls back rather than leaving only part of the change applied.
+
+```mermaid
+flowchart TD
+    B["POST /api/events/:id/book"] --> V["Validate ticket count and future event"]
+    V --> D["Transaction: decrement seats only if enough remain"]
+    D --> I["Insert confirmed booking"]
+    I --> C["Commit and return booking"]
+
+    X["POST /api/bookings/:id/cancel"] --> O["Transaction: load booking and verify owner"]
+    O --> T["Check event has not started"]
+    T --> S["Change confirmed booking to cancelled"]
+    S --> R["Return its seats to the event"]
+    R --> K["Commit and return updated booking"]
+```
+
+## Authentication
+
+1. `POST /api/auth/register` creates a regular user and stores a bcrypt-hashed password. It does not log the user in automatically.
+2. `POST /api/auth/login` checks the password and returns a JWT containing the user's ID and role. The current token lifetime is one day.
+3. For protected endpoints, send `Authorization: Bearer <token>`. `verifyJWT` verifies the token with `JWT_SECRET` and adds the ID and role to the request.
+4. Admin-only event-management endpoints also use `adminOnly`, which checks that the verified token role is `admin`.
+5. Create the initial admin using the seed command in [Setup](#setup-and-run).
+
+## API endpoints
+
+All paths are relative to the backend host, for example `http://localhost:3000`.
+
+| Method | Path | Purpose | Access |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | Register a regular user | Public |
+| `POST` | `/api/auth/login` | Verify credentials and return a JWT | Public |
+| `GET` | `/health` | Check that the API is responding | Public |
+| `GET` | `/api/events` | List upcoming events | Authenticated user |
+| `GET` | `/api/events/search` | Search/filter events by name, venue, category, dates, or price | Authenticated user |
+| `POST` | `/api/events/:id/book` | Book one or more tickets | Authenticated user |
+| `GET` | `/api/bookings/me` | List the signed-in user's bookings | Authenticated user |
+| `POST` | `/api/bookings/:id/cancel` | Cancel the signed-in user's booking | Authenticated user (owner only) |
+| `POST` | `/api/events` | Create an event | Admin |
+| `PUT` | `/api/events/:id` | Update event fields | Admin |
+| `DELETE` | `/api/events/:id` | Delete an event | Admin |
+| `POST` | `/api/events/:id/add-seats` | Add seats to an event | Admin |
+
+## Business rules implemented
+
+- New accounts are regular users; duplicate email addresses are rejected.
+- Event codes must be unique. Event creation and updates require a future event date; event categories are `concert`, `conference`, `sports`, and `theatre`.
+- Event listings include future events. Search supports partial name/venue matching, exact category matching, date bounds, and price bounds.
+- Booking requires a positive whole-number ticket count and a future event. The API checks and decrements available seats and inserts the booking in one transaction; insufficient seats do not create a booking or change the seat count.
+- A user can view only their own bookings and cancel only their own booking before the event starts.
+- Cancellation changes a confirmed booking to `cancelled` and restores its seats in one transaction. A second cancellation cannot restore seats again.
+- Admins can create, update, and delete events, and add a positive whole number of seats.
+
+## Technology and design choices
+
+| Technology | Use in this project |
+| --- | --- |
+| Node.js | Runs the JavaScript backend and its tooling. |
+| Express | Provides the HTTP server, route composition, middleware, and JSON API. |
+| SQLite (`better-sqlite3`) | Stores users, events, and bookings in a local relational database; transactions keep booking updates together. |
+| React | Intended for the client UI. Frontend source is not present in this repository yet. |
+| Tailwind CSS | Intended for styling the client UI. It is not configured in the tracked project yet. |
+| Jest | Runs the backend test suites. |
+| Supertest | Exercises Express endpoints in tests without starting a separate server. |
+| `jsonwebtoken` and `bcryptjs` | Sign/verify JWTs and hash/compare passwords. |
+
+## Project structure
+
+```text
+.
+├── README.md
+├── backend/
+│   ├── .env.example
+│   ├── package.json
+│   ├── src/
+│   │   ├── app.js
+│   │   ├── server.js
+│   │   ├── constants.js
+│   │   ├── controllers/
+│   │   ├── db/
+│   │   ├── middlewares/
+│   │   ├── routes/
+│   │   └── utils/
+│   └── tests/
+└── prompts/
+```
+
+- `backend/src/app.js` configures Express, CORS, JSON parsing, API routes, and error handling. `server.js` starts listening on the configured port.
+- `backend/src/routes/` declares endpoint paths and attaches the relevant auth middleware and controller.
+- `backend/src/controllers/` implements registration/login, event management/search, and booking/cancellation behavior.
+- `backend/src/middlewares/` contains JWT/role checks and the shared error response handler.
+- `backend/src/db/` opens SQLite, creates the tables if needed, and contains the admin seed script.
+- `backend/src/utils/` contains shared API response/error helpers and async route handling.
+- `backend/tests/` contains Jest and Supertest tests, plus test database setup.
+- There is currently no frontend folder in this repository. React/Tailwind are not represented by source files here.
+- `prompts/` contains project prompt/session material; it is not part of the running API.
+
+## Setup and run
+
+Requirements: Node.js and npm.
+
+1. Install backend dependencies:
+
+   ```sh
+   cd backend
+   npm install
+   ```
+
+2. Copy `backend/.env.example` to `backend/.env` and set your own values:
+
+   ```dotenv
+   PORT=3000
+   CORS_ORIGIN=http://localhost:5173
+   JWT_SECRET=replace-with-a-long-random-secret
+   DB_PATH=./data/app.db
+   ADMIN_EMAIL=admin@example.com
+   ADMIN_PASSWORD=choose-a-password
+   ```
+
+   `DB_PATH` is resolved relative to the backend directory unless it is an absolute path. Keep `.env` private and do not commit real credentials. The example also contains `JWT_EXPIRES_IN`, but the current login code sets token expiry to one day directly and does not read that variable.
+
+3. Create the admin account using the configured `ADMIN_EMAIL` and `ADMIN_PASSWORD`:
+
+   ```sh
+   npm run seed:admin
+   ```
+
+   The seed script creates an admin with a hashed password. If that email already belongs to a regular user, it reports the conflict and makes no changes. There is no shared demo password; use the values you set in `.env`.
+
+4. Start the API:
+
+   ```sh
+   npm run dev
+   ```
+
+   The API listens on `http://localhost:3000` by default. Use `npm start` to run it without nodemon.
+
+## Tests
+
+The backend uses a red/green workflow: add a focused test first and confirm it fails for the missing behavior, implement the smallest change to make it pass, then refactor while keeping the tests green.
+
+Run the backend tests from the `backend` directory:
+
+```sh
+npm test
+```
+
+Latest verified result: **6 test suites passed, 29 tests passed**. Tests use a separate SQLite test database and cover authentication, admin seeding, event operations, booking/cancellation rules, and the health endpoint.
+
+## Screenshots
+
+_Screenshot placeholders — add project screenshots here when available._
+
+<!-- Example: ![Event listing](docs/screenshots/event-listing.png) -->
+
+
+## My AI Usage
+
+Tools I used: GitHub Copilot in VS Code
+
+Copilot wrote the code and tests from my instructions. My workflow was test first :  I gave Copilot the test cases for a feature, ran them red, committed the failing tests, then asked for the smallest implementation to make them pass and committed again with the test result in the message. I reviewed the output each time and decided the design points myself, like keeping verifyJWT and adminOnly separate, seeding admin through a script instead of public registration, and doing seat decrement plus booking insert in one transaction. Auth middleware I wrote myself along with few other important features like registration controller and login controller.
+
+I used Gemini for planning the order of work at the very start of project before even starting the project
+
+**My reflection:**
+ AI helped me speed up the boilerplate and tests part. It slowed me down in the explanation and prompting part, because I had to understand what I was asking for before giving the prompt. I learned about Jest and admin seeding during this project. Using both AI and writing some code myself is a good balance. Test first is a good approach to get the desired output from AI rather than garbage, because the failing test tells the AI exactly what to build.
+
+## Known limitations and future improvements
+
+- SQLite and a local database file are suitable for this small project, but would need deployment and concurrency planning for a larger service.
+- The database tables are initialized in code; there is no versioned migration system yet.
+- The API currently has no , pagination, or automated deployment setup.
