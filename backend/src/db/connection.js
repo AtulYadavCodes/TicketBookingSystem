@@ -33,5 +33,16 @@ db.exec(`
     seatsAvailable INTEGER NOT NULL
   )
 `);
+db.exec(`
+  CREATE TABLE IF NOT EXISTS bookings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    userId INTEGER NOT NULL REFERENCES users(id),
+    eventId INTEGER NOT NULL REFERENCES events(id),
+    tickets INTEGER NOT NULL,
+    totalPrice REAL NOT NULL,
+    bookedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status TEXT NOT NULL DEFAULT 'confirmed'
+  )
+`);
 
 export default db;
