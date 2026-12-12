@@ -149,3 +149,99 @@ it('rejects a duplicate event code with conflict', async () => {
   expect(firstResponse.status).toBe(201);
   expect(duplicateResponse.status).toBe(409);
 });
+
+it('allows an admin to update an event name', async () => {
+  const token = createToken('admin', 'events.update@example.com');
+  const event = createEventData('EVT-UPDATE-001');
+  const createdEvent = await request(app)
+    .post('/api/events')
+    .set('Authorization', `Bearer ${token}`)
+    .send(event);
+
+  const response = await request(app)
+    .put(`/api/events/${createdEvent.body.data.id}`)
+    .set('Authorization', `Bearer ${token}`)
+    .send({ ...event, name: 'Updated Event Name' });
+
+  expect(response.status).toBe(200);
+  expect(response.body.data).toMatchObject({
+    id: createdEvent.body.data.id,
+    name: 'Updated Event Name',
+  });
+});
+
+it('rejects updating an event to another event code', async () => {
+  const token = createToken('admin', 'events.update-duplicate@example.com');
+  const eventToUpdate = createEventData('EVT-UPDATE-DUP-001');
+  const existingEvent = createEventData('EVT-UPDATE-DUP-002');
+  const createdEvent = await request(app)
+    .post('/api/events')
+    .set('Authorization', `Bearer ${token}`)
+    .send(eventToUpdate);
+  await request(app)
+    .post('/api/events')
+    .set('Authorization', `Bearer ${token}`)
+    .send(existingEvent);
+
+  const response = await request(app)
+    .put(`/api/events/${createdEvent.body.data.id}`)
+    .set('Authorization', `Bearer ${token}`)
+    .send({ ...eventToUpdate, code: existingEvent.code });
+
+  expect(response.status).toBe(409);
+});
+
+it('allows an admin to delete an event', async () => {
+  const token = createToken('admin', 'events.delete@example.com');
+  const event = createEventData('EVT-DELETE-001');
+  const createdEvent = await request(app)
+    .post('/api/events')
+    .set('Authorization', `Bearer ${token}`)
+    .send(event);
+
+  const deleteResponse = await request(app)
+    .delete(`/api/events/${createdEvent.body.data.id}`)
+    .set('Authorization', `Bearer ${token}`);
+  const listResponse = await request(app)
+    .get('/api/events')
+    .set('Authorization', `Bearer ${token}`);
+
+  expect(deleteResponse.status).toBe(200);
+  expect(listResponse.body.data).not.toEqual(
+    expect.arrayContaining([expect.objectContaining({ code: event.code })]),
+  );
+});
+
+it('allows an admin to add seats to an event', async () => {
+  const token = createToken('admin', 'events.add-seats@example.com');
+  const event = createEventData('EVT-ADD-SEATS-001');
+  const createdEvent = await request(app)
+    .post('/api/events')
+    .set('Authorization', `Bearer ${token}`)
+    .send(event);
+
+  const response = await request(app)
+    .post(`/api/events/${createdEvent.body.data.id}/add-seats`)
+    .set('Authorization', `Bearer ${token}`)
+    .send({ seats: 50 });
+
+  expect(response.status).toBe(200);
+  expect(response.body.data.seatsAvailable).toBe(event.seatsAvailable + 50);
+});
+
+it('rejects adding seats from a normal user', async () => {
+  const adminToken = createToken('admin', 'events.add-seats-user-admin@example.com');
+  const userToken = createToken('user', 'events.add-seats-user@example.com');
+  const event = createEventData('EVT-ADD-SEATS-USER-001');
+  const createdEvent = await request(app)
+    .post('/api/events')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send(event);
+
+  const response = await request(app)
+    .post(`/api/events/${createdEvent.body.data.id}/add-seats`)
+    .set('Authorization', `Bearer ${userToken}`)
+    .send({ seats: 50 });
+
+  expect(response.status).toBe(403);
+});
