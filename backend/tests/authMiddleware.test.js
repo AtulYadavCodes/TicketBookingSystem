@@ -1,16 +1,14 @@
 import { expect, it, jest } from '@jest/globals';
-import authMiddleware from '../src/middlewares/auth.middleware.js';
+import { verifyJWT } from '../src/middlewares/Auth.middleware.js';
 
-it('rejects a request without a bearer token', () => {
+it('rejects a request without a bearer token', async () => {
   const req = { headers: {} };
-  const res = {
-    status: jest.fn().mockReturnThis(),
-    json: jest.fn(),
-  };
+  const res = {};
   const next = jest.fn();
 
-  authMiddleware(req, res, next);
+  await verifyJWT(req, res, next);
 
-  expect(res.status).toHaveBeenCalledWith(401);
-  expect(next).not.toHaveBeenCalled();
+  expect(next).toHaveBeenCalledWith(
+    expect.objectContaining({ statusCode: 401 }),
+  );
 });
