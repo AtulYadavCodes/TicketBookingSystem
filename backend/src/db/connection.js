@@ -21,5 +21,17 @@ db.exec(`
     role TEXT NOT NULL DEFAULT 'user'
   )
 `);
+db.exec(`
+  CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    venue TEXT NOT NULL,
+    category TEXT NOT NULL,
+    dateTime TEXT NOT NULL,
+    ticketPrice REAL NOT NULL,
+    seatsAvailable INTEGER NOT NULL
+  )
+`);
 
 export default db;
