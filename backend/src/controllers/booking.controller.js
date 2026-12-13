@@ -109,10 +109,12 @@ export const createBooking = (req, res) => {
 export const getMyBookings = (req, res) => {
   const bookings = db
     .prepare(
-      `SELECT ${bookingColumns}
-       FROM bookings
-       WHERE userId = ?
-       ORDER BY bookedAt DESC, id DESC`,
+      `SELECT b.id, b.userId, b.eventId, b.tickets, b.totalPrice,
+              b.bookedAt, b.status, e.name AS eventName, e.venue, e.dateTime
+       FROM bookings b
+       JOIN events e ON e.id = b.eventId
+       WHERE b.userId = ?
+       ORDER BY b.bookedAt DESC, b.id DESC`,
     )
     .all(req.user.id);
 

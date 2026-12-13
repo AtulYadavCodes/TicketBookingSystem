@@ -38,6 +38,7 @@ test("events page renders search filters and a clear action", async () => {
     assert.match(markup, /<h1[^>]*>Events<\/h1>/);
     for (const name of [
       "name",
+      "venue",
       "category",
       "dateFrom",
       "dateTo",

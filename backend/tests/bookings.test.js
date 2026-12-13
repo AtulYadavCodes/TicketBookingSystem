@@ -138,11 +138,19 @@ it('returns only the logged-in user bookings', async () => {
   const response = await request(app)
     .get('/api/bookings/me')
     .set('Authorization', `Bearer ${user.token}`);
+  const eventDetails = db
+    .prepare('SELECT name, venue, dateTime FROM events WHERE id = ?')
+    .get(event.id);
 
   expect(response.status).toBe(200);
   expect(response.body.data).toEqual(
     expect.arrayContaining([
-      expect.objectContaining({ id: ownBooking.body.data.id }),
+      expect.objectContaining({
+        id: ownBooking.body.data.id,
+        eventName: eventDetails.name,
+        venue: eventDetails.venue,
+        dateTime: eventDetails.dateTime,
+      }),
     ]),
   );
   expect(response.body.data).not.toEqual(

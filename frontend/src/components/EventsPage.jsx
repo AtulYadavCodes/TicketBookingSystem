@@ -7,6 +7,7 @@ const API_URL = (
 
 const emptyFilters = {
   name: "",
+  venue: "",
   category: "",
   dateFrom: "",
   dateTo: "",
@@ -155,6 +156,19 @@ function EventsPage() {
               onChange={updateFilter}
               placeholder="Event name"
               value={filters.name}
+            />
+          </label>
+
+          <label className="space-y-2">
+            <span className="block text-xs uppercase tracking-wider text-zinc-400">
+              Venue
+            </span>
+            <input
+              className="w-full rounded border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-orange-400"
+              name="venue"
+              onChange={updateFilter}
+              placeholder="Venue"
+              value={filters.venue}
             />
           </label>
 

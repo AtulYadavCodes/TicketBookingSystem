@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AuthPage from "./components/AuthPage.jsx";
 import EventsPage from "./components/EventsPage.jsx";
+import MyBookingsPage from "./components/MyBookingsPage.jsx";
 
 const viewLabels = {
   events: "Upcoming events",
@@ -97,6 +98,8 @@ function App() {
 
       {view === "events" ? (
         <EventsPage />
+      ) : view === "mybookings" ? (
+        <MyBookingsPage />
       ) : (
         <main className="mx-auto max-w-5xl px-6 py-14">
           <p className="text-xs uppercase tracking-[0.2em] text-orange-300">
