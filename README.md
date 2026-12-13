@@ -2,6 +2,28 @@
 
 A ticket-booking application with an Express REST API and a React/Vite/Tailwind frontend for managing events, users, and bookings.
 
+## Reviewer Guide: How to Check the App
+
+### Open the app
+
+- Frontend: [Ticket Booking System](https://ticketbookingsystem-1-74c7.onrender.com)
+- Backend health check: [API health](https://ticketbookingsystem-3t2l.onrender.com/health)
+
+### Check admin features
+
+The seed command creates an admin using `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+
+- admin  email: `admin@example.com`
+- admin password: `DemoAdmin123!`
+
+These are the seeded admin credentials. Sign in to create, edit, or delete events and add seats.
+
+### Check the user flow
+
+1. Select **Create an account** and register with a name, email, and password.
+2. Return to **Log in** and sign in with the account you just created.
+3. Browse and filter events, book tickets, then check **My bookings** to view or cancel an eligible booking.
+
 ## Architecture
 
 The backend uses a small layered structure: Express routes map URLs to controller functions, middleware handles authentication and errors, and controllers perform validation and database operations.
@@ -149,7 +171,7 @@ Requirements: Node.js and npm.
    JWT_SECRET=replace-with-a-long-random-secret
    DB_PATH=./data/app.db
    ADMIN_EMAIL=admin@example.com
-   ADMIN_PASSWORD=admin123
+   ADMIN_PASSWORD=DemoAdmin123!
    ```
 
    `DB_PATH` is resolved relative to the backend directory unless it is an absolute path. Keep `.env` private and do not commit real credentials. The example also contains `JWT_EXPIRES_IN`, but the current login code sets token expiry to one day directly and does not read that variable.
@@ -246,20 +268,13 @@ node --test --test-concurrency=1 frontend/tests/*.test.js
 
 Backend tests use per-suite SQLite test databases and cover authentication, admin seeding, event operations, booking/cancellation rules, and the health endpoint.
 
-## Screenshots
-
-_Screenshot placeholders — add project screenshots here when available._
-
-<!-- Example: ![Event listing](docs/screenshots/event-listing.png) -->
-
-
 ## My AI Usage
 
 Tools I used: GitHub Copilot in VS Code and Muse
 
 Copilot wrote the code and tests from my instructions. My workflow was test first :  I gave Copilot the test cases for a feature, ran them red, committed the failing tests, then asked for the smallest implementation to make them pass and committed again with the test result in the message. I reviewed the output each time and decided the design points myself, like keeping verifyJWT and adminOnly separate, seeding admin through a script instead of public registration, and doing seat decrement plus booking insert in one transaction. Auth middleware I wrote myself along with few other important features like registration controller and login controller.
 
-I used Muse for planning the order of work at the very start of project before even starting the project
+I used Muse for planning the order of work, frontend structure, deployment setup, and debugging guidance.
 
 **My reflection:**
  AI helped me speed up the boilerplate and tests part. It slowed me down in the explanation and prompting part, because I had to understand what I was asking for before giving the prompt. I learned about Jest and admin seeding during this project. Using both AI and writing some code myself is a good balance. Test first is a good approach to get the desired output from AI rather than garbage, because the failing test tells the AI exactly what to build.
@@ -268,4 +283,4 @@ I used Muse for planning the order of work at the very start of project before e
 
 - SQLite and a local database file are suitable for this small project, but would need deployment and concurrency planning for a larger service.
 - The database tables are initialized in code; there is no versioned migration system yet.
-- The API currently has no , pagination, or automated deployment setup.
+- The API currently has no pagination.
