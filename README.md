@@ -17,6 +17,9 @@ A ticket-booking application with an Express REST API and a React/Vite/Tailwind 
 
  Admins can create, edit, or delete events and add seats.
 
+
+demo video -  https://drive.google.com/file/d/1TpdOzkdieNeS9DC1j3aBPPvBacpCEVP-/view?usp=sharing
+
 ### Check the user flow
 
 1. Select **Create an account** and register with a name, email, and password.
