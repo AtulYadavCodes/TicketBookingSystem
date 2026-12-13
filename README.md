@@ -189,6 +189,42 @@ Requirements: Node.js and npm.
 
    Vite serves the frontend at `http://localhost:5173` by default. The API URL defaults to `http://localhost:3000`; copy `frontend/.env.example` to `frontend/.env` to override it with `VITE_API_URL`. Run `npm run build` to create a production build and `npm run preview` to serve it locally.
 
+## Deployment on Render
+
+### Live application
+
+- Frontend: [https://ticketbookingsystem-1-74c7.onrender.com](https://ticketbookingsystem-1-74c7.onrender.com)
+- Backend API: [https://ticketbookingsystem-3t2l.onrender.com](https://ticketbookingsystem-3t2l.onrender.com)
+- Health check: [https://ticketbookingsystem-3t2l.onrender.com/health](https://ticketbookingsystem-3t2l.onrender.com/health)
+
+### Frontend static site
+
+Configure the Render frontend site with:
+
+- Root directory: `frontend`
+- Build command: `npm install && npm run build`
+- Publish directory: `dist`
+- Environment variable: `VITE_API_URL=https://ticketbookingsystem-3t2l.onrender.com`
+
+`VITE_API_URL` is used during the Vite build, so rebuild/redeploy the frontend after changing it.
+
+### Backend web service
+
+Configure the Render web service with:
+
+- Root directory: `backend`
+- Build command: `npm install`
+- Start command: `npm run seed:admin && npm start`
+
+Set these environment variables in Render:
+
+- `CORS_ORIGIN=https://ticketbookingsystem-1-74c7.onrender.com`
+- `JWT_SECRET` to a strong, unique secret
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD` to the production admin credentials
+- `DB_PATH` to the SQLite file path
+
+The seed command creates the admin from `ADMIN_EMAIL` and `ADMIN_PASSWORD` before starting the API. The server uses Render's `PORT` environment variable. SQLite data on the service's default filesystem may not persist across redeploys; use a persistent disk and point `DB_PATH` to its mount path if the database must be retained.
+
 ## Test report
 
 The backend uses a red/green workflow: add a focused test first and confirm it fails for the missing behavior, implement the smallest change to make it pass, then refactor while keeping the tests green. Frontend smoke tests use Node's built-in test runner.
