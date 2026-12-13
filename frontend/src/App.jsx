@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AdminPage from "./components/AdminPage.jsx";
 import AuthPage from "./components/AuthPage.jsx";
 import EventsPage from "./components/EventsPage.jsx";
 import MyBookingsPage from "./components/MyBookingsPage.jsx";
@@ -100,6 +101,8 @@ function App() {
         <EventsPage />
       ) : view === "mybookings" ? (
         <MyBookingsPage />
+      ) : view === "admin" ? (
+        <AdminPage userRole={session.user.role} />
       ) : (
         <main className="mx-auto max-w-5xl px-6 py-14">
           <p className="text-xs uppercase tracking-[0.2em] text-orange-300">
