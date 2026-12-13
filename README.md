@@ -149,7 +149,7 @@ Requirements: Node.js and npm.
    JWT_SECRET=replace-with-a-long-random-secret
    DB_PATH=./data/app.db
    ADMIN_EMAIL=admin@example.com
-   ADMIN_PASSWORD=choose-a-password
+   ADMIN_PASSWORD=DemoAdmin123!
    ```
 
    `DB_PATH` is resolved relative to the backend directory unless it is an absolute path. Keep `.env` private and do not commit real credentials. The example also contains `JWT_EXPIRES_IN`, but the current login code sets token expiry to one day directly and does not read that variable.
@@ -160,9 +160,18 @@ Requirements: Node.js and npm.
    npm run seed:admin
    ```
 
-   The seed script creates an admin with a hashed password. If that email already belongs to a regular user, it reports the conflict and makes no changes. There is no shared demo password; use the values you set in `.env`.
+   The seed script creates an admin with a hashed password. If that email already belongs to a regular user, it reports the conflict and makes no changes.
 
-4. Start the API:
+   Local demo admin login:
+
+   ```text
+   Email: admin@example.com
+   Password: DemoAdmin123!
+   ```
+
+   These credentials are for local development only. Replace them before deploying, and use the values configured in `backend/.env` when they differ.
+
+4. In Terminal 1, start the API:
 
    ```sh
    npm run dev
@@ -170,7 +179,7 @@ Requirements: Node.js and npm.
 
    The API listens on `http://localhost:3000` by default. Use `npm start` to run it without nodemon.
 
-5. In a separate terminal, install and start the frontend:
+5. In Terminal 2, install and start the frontend:
 
    ```sh
    cd frontend
@@ -178,11 +187,14 @@ Requirements: Node.js and npm.
    npm run dev
    ```
 
-   Vite serves the frontend at `http://localhost:5173` by default. Run `npm run build` to create a production build and `npm run preview` to serve it locally.
+   Vite serves the frontend at `http://localhost:5173` by default. The API URL defaults to `http://localhost:3000`; copy `frontend/.env.example` to `frontend/.env` to override it with `VITE_API_URL`. Run `npm run build` to create a production build and `npm run preview` to serve it locally.
 
-## Tests
+## Test report
 
-The backend uses a red/green workflow: add a focused test first and confirm it fails for the missing behavior, implement the smallest change to make it pass, then refactor while keeping the tests green. The frontend bootstrap smoke test uses Node's built-in test runner.
+The backend uses a red/green workflow: add a focused test first and confirm it fails for the missing behavior, implement the smallest change to make it pass, then refactor while keeping the tests green. Frontend smoke tests use Node's built-in test runner.
+
+- Backend: **6 suites passed, 29 tests passed**
+- Frontend: **5 tests passed**
 
 Run the backend tests from the `backend` directory:
 
@@ -190,28 +202,48 @@ Run the backend tests from the `backend` directory:
 npm test
 ```
 
-Run the frontend bootstrap test from the repository root:
+Run the frontend smoke tests from the repository root:
 
 ```sh
-node --test frontend/tests/boilerplate.test.js
+node --test --test-concurrency=1 frontend/tests/*.test.js
 ```
 
-Latest verified result: **6 test suites passed, 29 tests passed**. Tests use a separate SQLite test database and cover authentication, admin seeding, event operations, booking/cancellation rules, and the health endpoint.
+Backend tests use per-suite SQLite test databases and cover authentication, admin seeding, event operations, booking/cancellation rules, and the health endpoint.
 
-## Screenshots
+## Application screenshots
 
-_Screenshot placeholders — add project screenshots here when available._
+### Login
 
-<!-- Example: ![Event listing](docs/screenshots/event-listing.png) -->
+![Login screen](./screenshots/Screenshot%202026-12-13%20182511.png)
+
+### Registration
+
+![Registration screen](./screenshots/Screenshot%202026-12-13%20182524.png)
+
+### Login form validation
+
+![Login form validation](./screenshots/Screenshot%202026-12-13%20182532.png)
+
+### Events and search filters
+
+![Events screen with search filters](./screenshots/Screenshot%202026-12-13%20182845.png)
+
+### My bookings
+
+![My bookings empty state](./screenshots/Screenshot%202026-12-13%20182856.png)
+
+### Admin event management
+
+![Admin event form](./screenshots/Screenshot%202026-12-13%20182903.png)
 
 
 ## My AI Usage
 
-Tools I used: GitHub Copilot in VS Code
+Tools I used: GitHub Copilot in VS Code and Muse
 
 Copilot wrote the code and tests from my instructions. My workflow was test first :  I gave Copilot the test cases for a feature, ran them red, committed the failing tests, then asked for the smallest implementation to make them pass and committed again with the test result in the message. I reviewed the output each time and decided the design points myself, like keeping verifyJWT and adminOnly separate, seeding admin through a script instead of public registration, and doing seat decrement plus booking insert in one transaction. Auth middleware I wrote myself along with few other important features like registration controller and login controller.
 
-I used Gemini for planning the order of work at the very start of project before even starting the project
+I used Muse for planning the order of work at the very start of project before even starting the project
 
 **My reflection:**
  AI helped me speed up the boilerplate and tests part. It slowed me down in the explanation and prompting part, because I had to understand what I was asking for before giving the prompt. I learned about Jest and admin seeding during this project. Using both AI and writing some code myself is a good balance. Test first is a good approach to get the desired output from AI rather than garbage, because the failing test tells the AI exactly what to build.
