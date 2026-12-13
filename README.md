@@ -149,7 +149,7 @@ Requirements: Node.js and npm.
    JWT_SECRET=replace-with-a-long-random-secret
    DB_PATH=./data/app.db
    ADMIN_EMAIL=admin@example.com
-   ADMIN_PASSWORD=DemoAdmin123!
+   ADMIN_PASSWORD=admin123
    ```
 
    `DB_PATH` is resolved relative to the backend directory unless it is an absolute path. Keep `.env` private and do not commit real credentials. The example also contains `JWT_EXPIRES_IN`, but the current login code sets token expiry to one day directly and does not read that variable.
@@ -210,31 +210,11 @@ node --test --test-concurrency=1 frontend/tests/*.test.js
 
 Backend tests use per-suite SQLite test databases and cover authentication, admin seeding, event operations, booking/cancellation rules, and the health endpoint.
 
-## Application screenshots
+## Screenshots
 
-### Login
+_Screenshot placeholders — add project screenshots here when available._
 
-![Login screen](./screenshots/Screenshot%202026-12-13%20182511.png)
-
-### Registration
-
-![Registration screen](./screenshots/Screenshot%202026-12-13%20182524.png)
-
-### Login form validation
-
-![Login form validation](./screenshots/Screenshot%202026-12-13%20182532.png)
-
-### Events and search filters
-
-![Events screen with search filters](./screenshots/Screenshot%202026-12-13%20182845.png)
-
-### My bookings
-
-![My bookings empty state](./screenshots/Screenshot%202026-12-13%20182856.png)
-
-### Admin event management
-
-![Admin event form](./screenshots/Screenshot%202026-12-13%20182903.png)
+<!-- Example: ![Event listing](docs/screenshots/event-listing.png) -->
 
 
 ## My AI Usage
