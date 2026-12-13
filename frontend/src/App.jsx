@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AuthPage from "./components/AuthPage.jsx";
+import EventsPage from "./components/EventsPage.jsx";
 
 const viewLabels = {
   events: "Upcoming events",
@@ -94,22 +95,22 @@ function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6 py-14">
-        <p className="text-xs uppercase tracking-[0.2em] text-orange-300">
-          Ticket Booking System
-        </p>
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-          {viewLabels[view]}
-        </h1>
-        <p className="mt-4 max-w-xl text-sm leading-7 text-zinc-400">
-          {view === "events" &&
-            "You are signed in. Event listings will appear here."}
-          {view === "mybookings" &&
-            "Your bookings will appear here."}
-          {view === "admin" &&
-            "Admin tools will appear here."}
-        </p>
-      </main>
+      {view === "events" ? (
+        <EventsPage />
+      ) : (
+        <main className="mx-auto max-w-5xl px-6 py-14">
+          <p className="text-xs uppercase tracking-[0.2em] text-orange-300">
+            Ticket Booking System
+          </p>
+          <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+            {viewLabels[view]}
+          </h1>
+          <p className="mt-4 max-w-xl text-sm leading-7 text-zinc-400">
+            {view === "mybookings" && "Your bookings will appear here."}
+            {view === "admin" && "Admin tools will appear here."}
+          </p>
+        </main>
+      )}
     </div>
   );
 }

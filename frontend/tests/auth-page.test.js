@@ -12,7 +12,7 @@ test("auth page starts with login fields and a register mode toggle", async () =
     configFile: fileURLToPath(new URL("../vite.config.js", import.meta.url)),
     root: frontendRoot,
     appType: "custom",
-    server: { middlewareMode: true },
+    server: { middlewareMode: true, hmr: false },
     plugins: [
       {
         name: "mock-axios",
