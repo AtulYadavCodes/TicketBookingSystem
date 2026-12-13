@@ -6,17 +6,16 @@ A ticket-booking application with an Express REST API and a React/Vite/Tailwind 
 
 ### Open the app
 
-- Frontend: [Ticket Booking System](https://ticketbookingsystem-1-74c7.onrender.com)
-- Backend health check: [API health](https://ticketbookingsystem-3t2l.onrender.com/health)
+- live: [Ticket Booking System](https://ticketbookingsystem-1-74c7.onrender.com)
+
 
 ### Check admin features
 
-The seed command creates an admin using `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 
-- admin  email: `admin@example.com`
-- admin password: `DemoAdmin123!`
+-  demo email: `admin@example.com`
+-  demo password: `admin123`
 
-These are the seeded admin credentials. Sign in to create, edit, or delete events and add seats.
+ Admins can create, edit, or delete events and add seats.
 
 ### Check the user flow
 
@@ -171,7 +170,7 @@ Requirements: Node.js and npm.
    JWT_SECRET=replace-with-a-long-random-secret
    DB_PATH=./data/app.db
    ADMIN_EMAIL=admin@example.com
-   ADMIN_PASSWORD=DemoAdmin123!
+   ADMIN_PASSWORD=demo
    ```
 
    `DB_PATH` is resolved relative to the backend directory unless it is an absolute path. Keep `.env` private and do not commit real credentials. The example also contains `JWT_EXPIRES_IN`, but the current login code sets token expiry to one day directly and does not read that variable.
@@ -188,10 +187,10 @@ Requirements: Node.js and npm.
 
    ```text
    Email: admin@example.com
-   Password: DemoAdmin123!
+   Password: demo
    ```
 
-   These credentials are for local development only. Replace them before deploying, and use the values configured in `backend/.env` when they differ.
+   These credentials are for local development only. Replace them with a strong password before deployment.
 
 4. In Terminal 1, start the API:
 
