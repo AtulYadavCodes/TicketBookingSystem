@@ -1,6 +1,6 @@
 # Ticket Booking System
 
-A ticket-booking REST API for managing events, users, and bookings. This repository currently contains the backend; a React/Tailwind frontend is not included in the tracked project files.
+A ticket-booking application with an Express REST API and a React/Vite/Tailwind frontend for managing events, users, and bookings.
 
 ## Architecture
 
@@ -8,7 +8,7 @@ The backend uses a small layered structure: Express routes map URLs to controlle
 
 ```mermaid
 flowchart LR
-    Client["React + Tailwind client<br/>(not included in this repository)"]
+    Client["React + Tailwind client"]
     Routes["Express routes"]
     Auth["verifyJWT / adminOnly"]
     Controllers["Controllers"]
@@ -87,8 +87,9 @@ All paths are relative to the backend host, for example `http://localhost:3000`.
 | Node.js | Runs the JavaScript backend and its tooling. |
 | Express | Provides the HTTP server, route composition, middleware, and JSON API. |
 | SQLite (`better-sqlite3`) | Stores users, events, and bookings in a local relational database; transactions keep booking updates together. |
-| React | Intended for the client UI. Frontend source is not present in this repository yet. |
-| Tailwind CSS | Intended for styling the client UI. It is not configured in the tracked project yet. |
+| React | Builds the client UI in `frontend/`. |
+| Vite | Runs the frontend development server and creates production builds. |
+| Tailwind CSS | Provides utility-first styling through the Vite plugin. |
 | Jest | Runs the backend test suites. |
 | Supertest | Exercises Express endpoints in tests without starting a separate server. |
 | `jsonwebtoken` and `bcryptjs` | Sign/verify JWTs and hash/compare passwords. |
@@ -98,6 +99,11 @@ All paths are relative to the backend host, for example `http://localhost:3000`.
 ```text
 .
 ├── README.md
+├── frontend/
+│   ├── index.html
+│   ├── package.json
+│   ├── src/
+│   └── vite.config.js
 ├── backend/
 │   ├── .env.example
 │   ├── package.json
@@ -121,7 +127,7 @@ All paths are relative to the backend host, for example `http://localhost:3000`.
 - `backend/src/db/` opens SQLite, creates the tables if needed, and contains the admin seed script.
 - `backend/src/utils/` contains shared API response/error helpers and async route handling.
 - `backend/tests/` contains Jest and Supertest tests, plus test database setup.
-- There is currently no frontend folder in this repository. React/Tailwind are not represented by source files here.
+- `frontend/src/` contains the React entry point, starter page, and Tailwind stylesheet.
 - `prompts/` contains project prompt/session material; it is not part of the running API.
 
 ## Setup and run
@@ -164,14 +170,30 @@ Requirements: Node.js and npm.
 
    The API listens on `http://localhost:3000` by default. Use `npm start` to run it without nodemon.
 
+5. In a separate terminal, install and start the frontend:
+
+   ```sh
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+   Vite serves the frontend at `http://localhost:5173` by default. Run `npm run build` to create a production build and `npm run preview` to serve it locally.
+
 ## Tests
 
-The backend uses a red/green workflow: add a focused test first and confirm it fails for the missing behavior, implement the smallest change to make it pass, then refactor while keeping the tests green.
+The backend uses a red/green workflow: add a focused test first and confirm it fails for the missing behavior, implement the smallest change to make it pass, then refactor while keeping the tests green. The frontend bootstrap smoke test uses Node's built-in test runner.
 
 Run the backend tests from the `backend` directory:
 
 ```sh
 npm test
+```
+
+Run the frontend bootstrap test from the repository root:
+
+```sh
+node --test frontend/tests/boilerplate.test.js
 ```
 
 Latest verified result: **6 test suites passed, 29 tests passed**. Tests use a separate SQLite test database and cover authentication, admin seeding, event operations, booking/cancellation rules, and the health endpoint.
